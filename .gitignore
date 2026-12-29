@@ -1,0 +1,9 @@
+# Blender automatic backup copies and crash/session files.
+*.blend[0-9]*
+*.blend@
+
+# Local temporary files and OS metadata.
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db
