@@ -52,7 +52,7 @@ python3 vault.py sort --from river-shoot \
   --to projects/youtube/pilot/audio 'voice-*.wav'
 ```
 
-Repeat with `--apply` to move. Omit `--from` for loose drops in `holding/`. Each `--to` takes a destination and one or more quoted, case-sensitive filename patterns matching immediate children. A leading dot requires an explicit leading dot in the pattern. Keep the drop unchanged between preview and apply, as patterns are evaluated each time. Work with one writer at a time.
+Change `sort` to `apply` to move. Omit `--from` for loose drops in `holding/`. Each `--to` takes a destination and one or more quoted, case-sensitive filename patterns matching immediate children. Use `[-]` for a literal leading hyphen in a pattern. A leading dot requires an explicit leading dot in the pattern. Keep the drop unchanged between preview and apply, as patterns are evaluated each time. Work with one writer at a time.
 
 Unselected entries stay put. Unmatched patterns, overlapping selections, links in selected bundles and existing targets stop the plan before moves. Resolve a name conflict by choosing a distinct role subfolder such as `source/take-02`. For fast local moves, keep both trees on one filesystem with hard-link support. An interruption or filesystem error can leave a partially moved batch or two names for one file. Inspect both locations and preview the remainder before retrying.
 

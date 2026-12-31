@@ -45,7 +45,7 @@ class VaultTest(unittest.TestCase):
         self.assertIn("Planned 4, held 2", self.cli(*sort))
         self.assertEqual(list(self.library.iterdir()), [])
         self.assertEqual(len(list(batch.iterdir())), 6)
-        self.assertIn("Moved 4, held 2", self.cli(*sort, "--apply"))
+        self.assertIn("Moved 4, held 2", self.cli("apply", *sort[1:]))
         self.assertEqual(sorted(p.name for p in batch.iterdir()), [".hidden.JPG", "unknown"])
         self.assertTrue((self.holding / "other.JPG").is_file())
         river = self.library / "characters/river"
@@ -60,7 +60,7 @@ class VaultTest(unittest.TestCase):
         card = river / "asset.md"
         self.assertIn("unknown", card.read_text())
         card.write_text("Narrator for the intro")
-        self.cli("sort", "--to", "library/characters/river/references", "*", "--apply")
+        self.cli("apply", "--to", "library/characters/river/references", "*")
         self.assertEqual(card.read_text(), "Narrator for the intro")
         self.assertEqual(self.cli("find", "NARRATOR").strip(), "library/characters/river")
         self.assertEqual(self.cli("find", "pilot").strip(), "projects/youtube/pilot")
@@ -81,7 +81,7 @@ class VaultTest(unittest.TestCase):
             (["--from", "..", "--to", target, "*"], "subfolder"),
         ]:
             with self.subTest(args=args):
-                self.assertIn(error, self.cli("sort", *args, "--apply", ok=False))
+                self.assertIn(error, self.cli("apply", *args, ok=False))
                 self.assertFalse((folder / "a").exists())
                 self.assertEqual((folder / "b").read_text(), "original")
                 self.assertEqual((self.holding / "a").read_text(), "new")
@@ -92,13 +92,38 @@ class VaultTest(unittest.TestCase):
         bundle.mkdir()
         link = bundle / "bad"
         link.symlink_to(self.home / "outside")
-        args = ("sort", "--to", "library/props/tree/source", "*", "--apply")
+        args = ("apply", "--to", "library/props/tree/source", "*")
         self.assertIn("symbolic link", self.cli(*args, ok=False))
         link.unlink()
         (self.library / "props").symlink_to(self.home)
         self.assertIn("real directory", self.cli(*args, ok=False))
         self.assertTrue(bundle.is_dir())
         self.assertFalse((self.home / "tree").exists())
+
+    def test_storage_override_boundaries(self):
+        script = self.home / "vault.py"
+        shutil.copy(ROOT / "vault.py", script)
+        for value in ["media", str(self.home / "media")]:
+            result = subprocess.run(
+                [sys.executable, script, "init"], cwd=self.home, capture_output=True,
+                env=dict(os.environ, DREAMVAULT_HOME=value), text=True,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("DREAMVAULT_HOME", result.stderr)
+            self.assertFalse((self.home / "media").exists())
+
+    def test_preview_cannot_move_even_with_flag_like_filename(self):
+        for name in ["one", "--apply"]:
+            (self.holding / name).touch()
+        result = subprocess.run(
+            [sys.executable, ROOT / "vault.py", "sort", "--to", "library/audio/night/raw",
+             "one", "--apply"], env=dict(os.environ, DREAMVAULT_HOME=str(self.home)),
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--apply", result.stderr)
+        self.assertIn("Planned 2", self.cli("sort", "--to", "library/audio/night/raw", "one", "[-]-apply"))
+        self.assertEqual(sorted(p.name for p in self.holding.iterdir()), ["--apply", "one"])
 
     def test_git_boundary_and_lfs_storage(self):
         def git(*args):
@@ -110,7 +135,7 @@ class VaultTest(unittest.TestCase):
             shutil.copy(ROOT / name, self.home)
         (self.holding / "private.jpg").touch()
         (self.holding / "rough.mov").write_bytes(b"private footage")
-        self.cli("sort", "--to", "projects/film/demo/raw", "*.mov", "--apply")
+        self.cli("apply", "--to", "projects/film/demo/raw", "*.mov")
         public = self.home / "published"
         public.mkdir()
         for ext in ["wav", "mp4", "uasset", "blend", "png", "bin", "gd", "shader", "gltf", "md"]:

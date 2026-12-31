@@ -7,7 +7,8 @@ from pathlib import Path
 import re
 import sys
 
-HOME = Path(os.environ.get("DREAMVAULT_HOME") or Path(__file__).resolve().parent).absolute()
+ROOT = Path(__file__).resolve().parent
+HOME = Path(os.environ.get("DREAMVAULT_HOME") or ROOT)
 HOLDING = HOME / "holding"
 VAULT = HOME / "vault"
 COLLECTIONS = ("library", "projects")
@@ -139,15 +140,15 @@ def move(source, dest):
 def organize(args):
     moves, cards, held = plan(args.batch, args.to)
     for source, dest in moves.items():
-        print(f"{source.relative_to(HOME)!s} -> {dest.relative_to(HOME)!s}")
+        print(f"{str(source.relative_to(HOME))!r} -> {str(dest.relative_to(HOME))!r}")
     for source in held:
         print(f"Held: {source.name!r}")
-    if args.apply:
+    if args.command == "apply":
         for card in sorted(cards):
             create_card(card)
         for source, dest in moves.items():
             move(source, dest)
-    print(f"{'Moved' if args.apply else 'Planned'} {len(moves)}, held {len(held)}")
+    print(f"{'Moved' if args.command == 'apply' else 'Planned'} {len(moves)}, held {len(held)}")
 
 
 def main():
@@ -156,13 +157,15 @@ def main():
     commands.add_parser("init", help="create local folders")
     find = commands.add_parser("find", help="search paths and asset cards")
     find.add_argument("query", nargs="?", default="")
-    sort = commands.add_parser("sort", help="preview or apply a holding sort", allow_abbrev=False)
-    sort.add_argument("--from", dest="batch", default="", help="one holding subfolder")
-    sort.add_argument("--to", nargs="+", action="append", default=[],
-                      help="collection/kind/name/role and one or more quoted globs, repeatable")
-    sort.add_argument("--apply", action="store_true", help="move selected entries")
+    for name, help_text in [("sort", "preview routes"), ("apply", "move selected entries")]:
+        command = commands.add_parser(name, help=help_text, allow_abbrev=False)
+        command.add_argument("--from", dest="batch", default="", help="one holding subfolder")
+        command.add_argument("--to", nargs="+", action="append", default=[],
+                             help="collection/kind/name/role and quoted globs, repeatable")
     args = parser.parse_args()
     try:
+        if not HOME.is_absolute() or ROOT in HOME.resolve().parents:
+            raise ValueError("Use an absolute DREAMVAULT_HOME outside the checkout or unset it")
         if args.command == "init":
             initialize()
         elif args.command == "find":
