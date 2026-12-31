@@ -6,4 +6,6 @@ When asked to sort, inspect the relevant holding entries and search existing car
 
 Preview the selected routes with `python3 vault.py sort`. Check the actual matches and destinations against the request before running the same routes with `python3 vault.py apply`. Verify the moved files and the remainder. Update the relevant asset cards with known context, dependencies and usage terms, preserving existing notes. Report destinations and anything held back.
 
+For reusable assets, follow [Masters, exports and game copies](README.md#masters-exports-and-game-copies). Keep game-specific changes in the game. When adopting or upgrading an export, preserve local edits, verify the game and record which version it uses.
+
 Sorting is local. Keep holding, the vault and their backups out of Git staging and cleanup. Publish only the specific material intended for public distribution. When using an item, read its card and check the intended use against the recorded rights and references.
