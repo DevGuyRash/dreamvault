@@ -22,7 +22,7 @@ The agent chooses routes using that context. Nothing runs in the background. Che
 
 ## Where things go
 
-Use `vault/<collection>/<kind>/<name>/<role>/`. The first three segments identify the item. Use lowercase words joined by hyphens for routes. Choose new kinds and roles as needed. The original file and folder names retain their case and spacing.
+Use `vault/<collection>/<kind>/<name>/<role>/`. The first three segments identify the item. Use lowercase words joined by hyphens for routes. Choose new kinds and roles as needed. The CLI preserves the original names during moves. [Agents organizing a drop](AGENTS.md#organizing-holding) also sort its contents, simplify the folder tree, rename files where useful and update references.
 
 ```text
 holding/
