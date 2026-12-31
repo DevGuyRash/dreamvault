@@ -1,7 +1,65 @@
 # DreamVault
 
-MachineDreamsTV's versioned archive of 3D models and their supporting assets. Store each model in a clearly named directory with its source scene, generated exports, textures, and any useful provenance or license notes together. Use lowercase file extensions so the Git LFS rules work consistently.
+MachineDreamsTV’s creative library for videos, games and reusable work. Give a subject one home and keep its references, editable sources, exports and usage notes together. Projects can point to that home from their own notes.
 
-Git LFS tracks the large asset formats (including Blender, GLB, FBX, OBJ, binary geometry, scene caches and raster textures). Text metadata, Markdown, glTF JSON, USDA and MTL remain ordinary Git files; separate glTF `.bin` buffers are stored in LFS. Add new binary formats with `git lfs track '<pattern>'` and commit the updated `.gitattributes` alongside the assets.
+## Drop files and tell an agent what they’re for
 
-Run `git lfs install --local` once in this repository and `git lfs status` or `git lfs ls-files` to inspect asset tracking. Blender backup copies are ignored. Keep only assets you intend to version; this repository has no build or release pipeline.
+Run `python3 vault.py init` once per storage location (Python 3.10+, no packages). Drop loose files or complete folders into `holding/`. Wait for transfers to finish. For example, tell an agent working in DreamVault:
+
+> Sort the river shoot. The angle photos are character references for River, the River rig folder is the Blender source, and the voice takes belong to the YouTube pilot. Leave the rest for later.
+
+The agent chooses routes using that context. Nothing runs in the background. Check what’s available with `python3 vault.py sort` and search the catalog with `python3 vault.py find river`. Omit the search term to list everything.
+
+**Storage matters.** This GitHub repository is public. The default `holding/` and `vault/` live beside this README and are ignored by Git, including the catalog. Git won’t back them up. Back up both folders separately, test restoring them and keep them clear of checkout deletion and Git cleanup commands that remove ignored files. For a large library, set `DREAMVAULT_HOME` to an absolute path on a backed-up volume outside any checkout in the environment used by both you and your agents, then run `init` there. Changing the setting only selects a location. It doesn’t migrate existing data.
+
+## Where things go
+
+Use `vault/<collection>/<kind>/<name>/<role>/`. The first three segments identify the item. Use lowercase words joined by hyphens for routes. Choose new kinds and roles as needed. The original file and folder names retain their case and spacing.
+
+```text
+holding/
+vault/
+  library/                         reusable across productions
+    characters/river/
+      asset.md
+      references/turnaround/
+      source/
+      exports/godot/
+      exports/unreal/
+    audio/forest-dawn/recordings/
+    shaders/water/source/
+    physics/cloth/tests/
+    engines/sparrow/source/
+  projects/                        specific to one production
+    youtube/pilot/audio/
+    youtube/pilot/footage/
+    games/night-run/source/
+    games/night-run/deliverables/
+```
+
+These are examples. Sorting creates folders on demand. Every new item gets an editable `asset.md` at its root. Add aliases, shot angles, source links, credit, rights evidence, tool versions, entry files and dependencies as they become known. Record different permissions per file or group when they differ. Use paths like `library/characters/river` to link items. Search reads paths and cards only, so a large video never needs to be opened to find its subject.
+
+Keep linked files together in one folder, including relative textures, glTF buffers, Unity metadata and sidecars. A folder moves intact. Include all dependencies inside it or record external dependencies in the card. Keep rebuildable caches and scratch renders outside the archive. For actively developed code, record the upstream repository and revision with the item or keep a clean source snapshot. Keep text shaders, scripts and project settings editable.
+
+## Sort by purpose
+
+For a drop under `holding/river-shoot/`, preview the exact moves with this command.
+
+```sh
+python3 vault.py sort --from river-shoot \
+  --to library/characters/river/references/turnaround 'angle-*.JPG' \
+  --to library/characters/river/source 'River rig' \
+  --to projects/youtube/pilot/audio 'voice-*.wav'
+```
+
+Change `sort` to `apply` to move. Omit `--from` for loose drops in `holding/` or use a nested path like `--from shoot/day-1` to sort inside a batch. Each `--to` takes a destination and one or more quoted, case-sensitive filename patterns matching immediate children. Exact filenames take priority over patterns, including names with brackets. Use `[-]` for a literal leading hyphen in a pattern. A leading dot requires an explicit leading dot in the pattern. Keep the drop unchanged between preview and apply, as patterns are evaluated each time. Work with one writer at a time.
+
+Unselected entries stay put. Unmatched patterns, overlapping selections, links in selected bundles and existing targets stop the plan before moves. Resolve a name conflict by choosing a distinct role subfolder such as `source/take-02`. Both trees must be on the same filesystem. Moving loose files requires hard-link support. An interruption or filesystem error can leave a partially moved batch or two names for one file. Inspect both locations and preview the remainder before retrying.
+
+## Sharing and verification
+
+For an intentional public release, prepare a reviewed copy under `published/` with its license and credits. Check source redistribution separately from permission to use an asset in a finished video or game. Keep private notes, personal references and unscreened originals out of releases.
+
+Use `git lfs install --local` in a fresh checkout before staging media. Run `git check-attr filter -- published/path/to/file` and `git lfs status` before committing. The LFS patterns cover common lowercase binary formats. Add missing patterns with `git lfs track` before staging, including uppercase variants when needed to preserve references. Check [GitHub’s per-file limits](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-git-large-file-storage) before planning a release. Text metadata, code, glTF JSON, USDA and MTL remain diffable.
+
+Run `python3 -m unittest discover -s tests -v` with Git and Git LFS installed. Tests use temporary storage.
