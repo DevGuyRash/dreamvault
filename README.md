@@ -2,6 +2,14 @@
 
 MachineDreamsTV’s creative library for videos, games and reusable work. Give a subject one home and keep its references, editable sources, exports and usage notes together. Projects can point to that home from their own notes.
 
+## Using published models
+
+For releases marked **[DreamVault Asset License 1.0](licenses/DreamVault-Asset-License-1.0.md)**, you can modify the models, sell games that use them and monetize videos featuring them. Name MachineDreamsTV and DreamVault in the game credits, video description or another accessible place. Include the link below wherever the format supports links. A single credit covers all DreamVault models in your project.
+
+> Models by MachineDreamsTV — DreamVault — https://github.com/DevGuyRash/dreamvault
+
+You can share reusable model files for free with credit, a link back, the same license, the relevant notices and a note about any changes. Selling the models, even modified or in a paid pack, is prohibited. See the full license for details. It applies only to files identified in the release notice. It grants no rights to the repository’s tooling or unmarked files.
+
 ## Drop files and tell an agent what they’re for
 
 Run `python3 vault.py init` once per storage location (Python 3.10+, no packages). Drop loose files or complete folders into `holding/`. Wait for transfers to finish. For example, tell an agent working in DreamVault:
@@ -73,6 +81,12 @@ Unselected entries stay put. Unmatched patterns, overlapping selections, links i
 ## Sharing and verification
 
 For an intentional public release, prepare a reviewed copy under `published/` with its license and credits. Check source redistribution separately from permission to use an asset in a finished video or game. Keep private notes, personal references and unscreened originals out of releases.
+
+For a MachineDreamsTV release under the [DreamVault Asset License 1.0](licenses/DreamVault-Asset-License-1.0.md), include the unchanged license and a notice in each download. Identify the rights holder by name or publishing name, list the covered files and identify any exceptions with their own terms. Removing a release or publishing a new license later leaves existing grants in place.
+
+Here's a sample release notice for a model with two formats and one texture.
+
+> The rights holder publishing as MachineDreamsTV releases `lantern.blend`, `lantern.glb` and `textures/brass.png` under the enclosed DreamVault Asset License 1.0. The preview image is excluded.
 
 Use `git lfs install --local` in a fresh checkout before staging media. Run `git check-attr filter -- published/path/to/file` and `git lfs status` before committing. The LFS patterns cover common lowercase binary formats. Add missing patterns with `git lfs track` before staging, including uppercase variants when needed to preserve references. Check [GitHub’s per-file limits](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-git-large-file-storage) before planning a release. Text metadata, code, glTF JSON, USDA and MTL remain diffable.
 
