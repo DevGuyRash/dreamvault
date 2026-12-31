@@ -72,8 +72,9 @@ def check_bundle(path):
 
 
 def plan(batch, routes):
-    if batch and (batch in (".", "..") or "/" in batch or "\\" in batch or ":" in batch):
-        raise ValueError("Choose one direct subfolder of holding")
+    if batch and ("\\" in batch or ":" in batch or
+                  any(part in ("", ".", "..") for part in batch.split("/"))):
+        raise ValueError("Choose a relative subfolder of holding")
     sources = entries(directory(HOLDING / batch))
     by_name = {path.name: path for path in sources}
     moves = {}
@@ -86,8 +87,8 @@ def plan(batch, routes):
         if len(route) == 1:
             raise ValueError(f"Missing file pattern for {route[0]}")
         for pattern in route[1:]:
-            if not any(char in pattern for char in "*?["):
-                matches = [by_name[pattern]] if pattern in by_name else []
+            if pattern in by_name:
+                matches = [by_name[pattern]]
             else:
                 matches = [p for p in sources if fnmatchcase(p.name, pattern)
                            and (not p.name.startswith(".") or pattern.startswith("."))]
@@ -159,13 +160,14 @@ def main():
     find.add_argument("query", nargs="?", default="")
     for name, help_text in [("sort", "preview routes"), ("apply", "move selected entries")]:
         command = commands.add_parser(name, help=help_text, allow_abbrev=False)
-        command.add_argument("--from", dest="batch", default="", help="one holding subfolder")
+        command.add_argument("--from", dest="batch", default="", help="relative holding subfolder")
         command.add_argument("--to", nargs="+", action="append", default=[],
                              help="collection/kind/name/role and quoted globs, repeatable")
     args = parser.parse_args()
     try:
         if not HOME.is_absolute() or ROOT in HOME.resolve().parents:
             raise ValueError("Use an absolute DREAMVAULT_HOME outside the checkout or unset it")
+        print(f"Storage: {HOME}", file=sys.stderr)
         if args.command == "init":
             initialize()
         elif args.command == "find":

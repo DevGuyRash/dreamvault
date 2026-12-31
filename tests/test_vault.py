@@ -18,16 +18,20 @@ class VaultTest(unittest.TestCase):
         self.home = Path(work.name)
         self.holding = self.home / "holding"
         self.library = self.home / "vault/library"
+        self.script = self.home / "vault.py"
+        shutil.copy(ROOT / "vault.py", self.script)
+        self.env = os.environ.copy()
+        self.env.pop("DREAMVAULT_HOME", None)
         self.cli("init")
 
-    def cli(self, *args, ok=True):
+    def cli(self, *args, status=0):
         result = subprocess.run(
-            [sys.executable, ROOT / "vault.py", *args],
-            cwd=self.home, env=dict(os.environ, DREAMVAULT_HOME=str(self.home)),
+            [sys.executable, self.script, *args],
+            cwd=self.home, env=self.env,
             capture_output=True, text=True,
         )
-        self.assertEqual(result.returncode, 0 if ok else 1, result.stdout + result.stderr)
-        return result.stdout if ok else result.stderr
+        self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+        return result.stderr if status else result.stdout
 
     def test_mixed_drop_preview_apply_reuse_and_discovery(self):
         batch = self.holding / "shoot 1"
@@ -81,7 +85,7 @@ class VaultTest(unittest.TestCase):
             (["--from", "..", "--to", target, "*"], "subfolder"),
         ]:
             with self.subTest(args=args):
-                self.assertIn(error, self.cli("apply", *args, ok=False))
+                self.assertIn(error, self.cli("apply", *args, status=1))
                 self.assertFalse((folder / "a").exists())
                 self.assertEqual((folder / "b").read_text(), "original")
                 self.assertEqual((self.holding / "a").read_text(), "new")
@@ -93,37 +97,46 @@ class VaultTest(unittest.TestCase):
         link = bundle / "bad"
         link.symlink_to(self.home / "outside")
         args = ("apply", "--to", "library/props/tree/source", "*")
-        self.assertIn("symbolic link", self.cli(*args, ok=False))
+        self.assertIn("symbolic link", self.cli(*args, status=1))
         link.unlink()
         (self.library / "props").symlink_to(self.home)
-        self.assertIn("real directory", self.cli(*args, ok=False))
+        self.assertIn("real directory", self.cli(*args, status=1))
         self.assertTrue(bundle.is_dir())
         self.assertFalse((self.home / "tree").exists())
 
     def test_storage_override_boundaries(self):
-        script = self.home / "vault.py"
-        shutil.copy(ROOT / "vault.py", script)
         for value in ["media", str(self.home / "media")]:
-            result = subprocess.run(
-                [sys.executable, script, "init"], cwd=self.home, capture_output=True,
-                env=dict(os.environ, DREAMVAULT_HOME=value), text=True,
-            )
-            self.assertEqual(result.returncode, 1)
-            self.assertIn("DREAMVAULT_HOME", result.stderr)
+            self.env["DREAMVAULT_HOME"] = value
+            self.assertIn("DREAMVAULT_HOME", self.cli("init", status=1))
             self.assertFalse((self.home / "media").exists())
+        with tempfile.TemporaryDirectory() as external:
+            self.env["DREAMVAULT_HOME"] = external
+            self.cli("init")
+            (Path(external) / "holding/song.wav").touch()
+            self.assertIn("song.wav", self.cli("sort"))
+            self.assertEqual(list(self.holding.iterdir()), [])
 
     def test_preview_cannot_move_even_with_flag_like_filename(self):
         for name in ["one", "--apply"]:
             (self.holding / name).touch()
-        result = subprocess.run(
-            [sys.executable, ROOT / "vault.py", "sort", "--to", "library/audio/night/raw",
-             "one", "--apply"], env=dict(os.environ, DREAMVAULT_HOME=str(self.home)),
-            capture_output=True, text=True,
-        )
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("--apply", result.stderr)
-        self.assertIn("Planned 2", self.cli("sort", "--to", "library/audio/night/raw", "one", "[-]-apply"))
+        args = ("sort", "--to", "library/audio/night/raw", "one")
+        self.assertIn("--apply", self.cli(*args, "--apply", status=2))
+        self.assertIn("Planned 2", self.cli(*args, "[-]-apply"))
         self.assertEqual(sorted(p.name for p in self.holding.iterdir()), ["--apply", "one"])
+
+    def test_nested_batch_and_literal_brackets(self):
+        day = self.holding / "shoot/day1"
+        day.mkdir(parents=True)
+        for name in ["take 1.wav", "take [1].wav"]:
+            (day / name).write_text(name)
+        route = ("--to", "library/audio/night/raw", "take [1].wav")
+        (self.holding / "alias").symlink_to(self.holding / "shoot")
+        for invalid in ["shoot/../shoot/day1", str(day), "alias/day1"]:
+            self.cli("apply", "--from", invalid, *route, status=1)
+        self.cli("apply", "--from", "shoot/day1", *route)
+        self.assertEqual(list(day.iterdir()), [day / "take 1.wav"])
+        target = self.library / "audio/night/raw/take [1].wav"
+        self.assertEqual(target.read_text(), "take [1].wav")
 
     def test_git_boundary_and_lfs_storage(self):
         def git(*args):
@@ -142,7 +155,7 @@ class VaultTest(unittest.TestCase):
             (public / f"demo.{ext}").write_bytes(b"sample\n")
         git("add", ".")
         self.assertEqual(set(git("ls-files").splitlines()),
-                         {".gitignore", ".gitattributes"} |
+                         {".gitignore", ".gitattributes", "vault.py"} |
                          {f"published/{file.name}" for file in public.iterdir()})
         self.assertEqual(set(git("lfs", "ls-files", "--name-only").splitlines()),
                          {f"published/demo.{ext}" for ext in ["wav", "mp4", "uasset", "blend", "png", "bin"]})
