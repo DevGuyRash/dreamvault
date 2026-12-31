@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import re
 import sys
+from tempfile import TemporaryDirectory
+from zipfile import BadZipFile, ZipFile
 
 ROOT = Path(__file__).resolve().parent
 HOME = Path(os.environ.get("DREAMVAULT_HOME") or ROOT)
@@ -13,6 +15,8 @@ HOLDING = HOME / "holding"
 VAULT = HOME / "vault"
 COLLECTIONS = ("library", "projects")
 CARD = "asset.md"
+SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+LICENSE = ROOT / "licenses" / "DreamVault-Asset-License-1.0.md"
 
 
 def directory(path):
@@ -56,7 +60,7 @@ def catalog(query):
 def destination(value):
     parts = value.split("/")
     if (len(parts) < 4 or parts[0] not in COLLECTIONS
-            or any(not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", p) for p in parts)):
+            or any(not SLUG.fullmatch(p) for p in parts)):
         raise ValueError(f"Use library|projects/kind/name/role with lowercase slugs: {value}")
     return directory(VAULT.joinpath(*parts))
 
@@ -152,12 +156,75 @@ def organize(args):
     print(f"{'Moved' if args.command == 'apply' else 'Planned'} {len(moves)}, held {len(held)}")
 
 
+def package(args):
+    """Bundle only explicitly selected, fully cleared MachineDreamsTV files."""
+    if not SLUG.fullmatch(args.name):
+        raise ValueError("Use a lowercase release name such as lantern-v1")
+    published = ROOT / "published"
+    output = published / f"{args.name}.zip"
+    if published.is_symlink() or output.is_symlink() or output.exists():
+        raise ValueError(f"Refusing linked directory or existing release: {output}")
+
+    license_bytes = LICENSE.read_bytes()
+    # The license owns the copyable credit line.
+    credits = re.findall(r"^> (Models by MachineDreamsTV — DreamVault — https://\S+)\r?$",
+                         license_bytes.decode("utf-8"), re.MULTILINE)
+    if len(credits) != 1:
+        raise ValueError(f"Missing or ambiguous credit in {LICENSE}")
+    notice = (
+        f"{credits[0]}\n\n"
+        "MachineDreamsTV releases the following files under the enclosed "
+        "DreamVault Asset License 1.0.\n\n"
+        + "".join(f"- {name}\n" for name in args.files)
+    ).encode("utf-8")
+    metadata = {LICENSE.name: license_bytes, "NOTICE.txt": notice}
+    reserved = {name.casefold() for name in metadata}
+    selected = {}
+    for name in args.files:
+        parts = name.split("/")
+        if (any(not p or p.startswith(".") or p.endswith((" ", ".")) for p in parts)
+                or "\\" in name or ":" in name or not name.isprintable()
+                or parts[0].casefold() in reserved or name.casefold() in selected):
+            raise ValueError(f"Unsafe, reserved or duplicate release path: {name!r}")
+        path = args.source
+        for part in parts:
+            if path.is_symlink():
+                raise ValueError(f"Linked source directory: {path}")
+            path /= part
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Expected a regular release file: {path}")
+        with path.open("rb") as stream:
+            if stream.read(64).startswith(b"version https://git-lfs.github.com/spec/v1"):
+                raise ValueError(f"Fetch the Git LFS content first: {path}")
+        selected[name.casefold()] = path
+
+    published.mkdir(exist_ok=True)
+    # Expose the final name only after verifying the complete archive.
+    with TemporaryDirectory(dir=published) as tmp:
+        archive = Path(tmp) / "release.tmp"
+        with ZipFile(archive, "x", strict_timestamps=False) as bundle:
+            for name in args.files:
+                bundle.write(selected[name.casefold()], name)
+            for name, data in metadata.items():
+                bundle.writestr(name, data)
+        with ZipFile(archive) as bundle:
+            if (bundle.namelist() != [*args.files, *metadata] or bundle.testzip()
+                    or any(bundle.read(n) != data for n, data in metadata.items())):
+                raise ValueError("Release verification failed")
+        os.link(archive, output)
+    sys.stdout.buffer.write(f"Verified {output}\n".encode("utf-8", "backslashreplace") + notice)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("init", help="create local folders")
     find = commands.add_parser("find", help="search paths and asset cards")
     find.add_argument("query", nargs="?", default="")
+    release = commands.add_parser("package", help="build a local licensed model ZIP")
+    release.add_argument("name", help="release name without .zip")
+    release.add_argument("source", type=Path, help="reviewed source directory")
+    release.add_argument("files", nargs="+", help="covered files relative to source")
     for name, help_text in [("sort", "preview routes"), ("apply", "move selected entries")]:
         command = commands.add_parser(name, help=help_text, allow_abbrev=False)
         command.add_argument("--from", dest="batch", default="", help="relative holding subfolder")
@@ -172,9 +239,11 @@ def main():
             initialize()
         elif args.command == "find":
             catalog(args.query)
+        elif args.command == "package":
+            package(args)
         else:
             organize(args)
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, BadZipFile) as error:
         parser.exit(1, f"DreamVault: {error}\n")
 
 

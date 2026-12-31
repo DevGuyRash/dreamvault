@@ -84,9 +84,19 @@ For an intentional public release, prepare a reviewed copy under `published/` wi
 
 For a MachineDreamsTV release under the [DreamVault Asset License 1.0](licenses/DreamVault-Asset-License-1.0.md), include the unchanged license and a notice in each download. Identify the rights holder by name or publishing name, list the covered files and identify any exceptions with their own terms. Removing a release or publishing a new license later leaves existing grants in place.
 
-Here's a sample release notice for a model with two formats and one texture.
+For original files entirely covered by this license, run the following from the repository root. Replace the example source folder and list each approved file relative to it, including dependencies. Keep the source folder outside Git staging.
 
-> The rights holder publishing as MachineDreamsTV releases `lantern.blend`, `lantern.glb` and `textures/brass.png` under the enclosed DreamVault Asset License 1.0. The preview image is excluded.
+```sh
+python3 vault.py package lantern-v1 vault/library/props/lantern/source lantern.blend lantern.glb textures/brass.png
+```
+
+This creates `published/lantern-v1.zip` in the checkout, even with external vault storage. The ZIP includes only the named files, the unchanged license and `NOTICE.txt` with the rights holder, credit, link and covered paths. The command checks the ZIP and prints the notice. It won't overwrite an existing release, commit or upload. Give each separate download its own package. Use a new name for a new version.
+
+For manual releases, include the same license and a `NOTICE.txt` in every download. Use the [credit above](#using-published-models) and a statement like the following.
+
+> MachineDreamsTV releases `lantern.blend`, `lantern.glb` and `textures/brass.png` under the enclosed DreamVault Asset License 1.0. The preview image is excluded.
+
+Use the manual process for mixed releases or redistributions that need additional notices. List exclusions and their applicable terms, preserve original notices and identify modifications. Use a bundle if a raw file cannot carry its notices. Verify the actual contents against the approved list, compare the enclosed license with the original and include the credit and link in the download listing. Check the public download after publishing.
 
 Use `git lfs install --local` in a fresh checkout before staging media. Run `git check-attr filter -- published/path/to/file` and `git lfs status` before committing. The LFS patterns cover common lowercase binary formats. Add missing patterns with `git lfs track` before staging, including uppercase variants when needed to preserve references. Check [GitHub’s per-file limits](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-git-large-file-storage) before planning a release. Text metadata, code, glTF JSON, USDA and MTL remain diffable.
 
