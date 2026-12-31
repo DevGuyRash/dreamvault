@@ -53,7 +53,7 @@ Give reusable work one editable master. Let each game choose when to adopt an up
 
 For a game copy, copy the export and its dependencies into the project following its conventions. Avoid live links to a changing master. Record the library path, export version or checksum, destination and local changes in the project’s dependency notes or `projects/games/night-run/asset.md`. A project stored elsewhere needs only a reference in the vault. There’s no need for another copy here.
 
-When the master changes, make a new export version. Keep earlier versions in use. To upgrade a game, check for local edits, preserve its overrides and verify the result in the game before updating its notes. A change made just for one game stays there unless deliberately brought back to the master. The sorter moves incoming files only. It doesn't create, synchronize or upgrade game copies.
+When the master changes, make a new export version. Retain each export for as long as any project depends on it. To upgrade a game, check for local edits, preserve its overrides and verify the result in the game before updating its notes. A change made just for one game stays there unless deliberately brought back to the master. The sorter moves incoming files only. It doesn't create, synchronize or upgrade game copies.
 
 ## Sort by purpose
 
