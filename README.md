@@ -41,6 +41,20 @@ These are examples. Sorting creates folders on demand. Every new item gets an ed
 
 Keep linked files together in one folder, including relative textures, glTF buffers, Unity metadata and sidecars. A folder moves intact. Include all dependencies inside it or record external dependencies in the card. Keep rebuildable caches and scratch renders outside the archive. For actively developed code, record the upstream repository and revision with the item or keep a clean source snapshot. Keep text shaders, scripts and project settings editable.
 
+## Masters, exports and game copies
+
+Give reusable work one editable master. Let each game choose when to adopt an update. For example, River can appear in two games with different textures and performance budgets.
+
+| Role | Example | What changes here |
+| --- | --- | --- |
+| Master | `library/characters/river/source/river.blend` | Shared modeling and rigging work at full quality |
+| Export | `library/characters/river/exports/godot/v003/river.glb` | A versioned snapshot for a target engine. Record the source revision or saved source snapshot and export settings in River’s card. |
+| Game copy | `night-run/assets/characters/river/river.glb` in the actual game project | The version adopted by that game, alongside its local materials, import settings and overrides |
+
+For a game copy, copy the export and its dependencies into the project following its conventions. Avoid live links to a changing master. Record the library path, export version or checksum, destination and local changes in the project’s dependency notes or `projects/games/night-run/asset.md`. A project stored elsewhere needs only a reference in the vault. There’s no need for another copy here.
+
+When the master changes, make a new export version. Keep earlier versions in use. To upgrade a game, check for local edits, preserve its overrides and verify the result in the game before updating its notes. A change made just for one game stays there unless deliberately brought back to the master. The sorter moves incoming files only. It doesn't create, synchronize or upgrade game copies.
+
 ## Sort by purpose
 
 For a drop under `holding/river-shoot/`, preview the exact moves with this command.
