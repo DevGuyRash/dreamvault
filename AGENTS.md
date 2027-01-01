@@ -10,6 +10,19 @@ Before making or dressing a human character, read the card of `library/character
 
 For material made by others, follow [Packs and assets from others](README.md#packs-and-assets-from-others). Leave the stored original unchanged. When you build on a pack, add your item to the pack’s card and the pack to yours.
 
+## Use the graphics card
+
+Render, bake, simulate and run models on the graphics card (GPU) whenever one is usable. Use the processor only when there is no usable card, the card fails or the user asks for it, and say so when that happens.
+
+A setting can say GPU while the processor does the work, so confirm which one did. Blender’s Cycles needs all of these in every run, set again after loading a file or the factory settings:
+
+- a backend in the Cycles preferences, such as OptiX, CUDA, HIP, Metal or oneAPI
+- at least one of that backend’s devices enabled there
+- `scene.cycles.device = "GPU"`
+- `scene.cycles.denoising_use_gpu = True` when the noise filter is on
+
+A sandbox can hide the card from everything that runs inside it. If no card is found, check that before falling back.
+
 ## Organizing holding
 
 When asked to sort, organize the entire requested drop down to its individual files. Inspect nested directories, including hidden entries, and search existing cards with `python3 vault.py find`. Use the user's description and the contents to place each item in the [vault layout](README.md#where-things-go). Reuse existing items and split mixed folders by subject, project and role. Leave uncertain entries in holding, explain what would resolve them and finish the clear part.
