@@ -28,6 +28,7 @@ Use `vault/<collection>/<kind>/<name>/<role>/`. The first three segments identif
 holding/
 vault/
   library/                         reusable across productions
+    characters/base-body/source/    our own body, shared by characters
     characters/river/
       asset.md
       references/turnaround/
@@ -38,6 +39,7 @@ vault/
     shaders/water/source/
     physics/cloth/tests/
     engines/sparrow/source/
+    props/acme-street-pack/source/  someone else's pack, unchanged
   projects/                        specific to one production
     youtube/pilot/audio/
     youtube/pilot/footage/
@@ -48,6 +50,24 @@ vault/
 These are examples. Sorting creates folders on demand. Every new item gets an editable `asset.md` at its root. Add aliases, shot angles, source links, credit, rights evidence, tool versions, entry files and dependencies as they become known. Record different permissions per file or group when they differ. Use paths like `library/characters/river` to link items. Search reads paths and cards only, so a large video never needs to be opened to find its subject.
 
 Keep linked files together in one folder, including relative textures, glTF buffers, Unity metadata and sidecars. A folder moves intact. Include all dependencies inside it or record external dependencies in the card. Keep rebuildable caches and scratch renders outside the archive. For actively developed code, record the upstream repository and revision with the item or keep a clean source snapshot. Keep text shaders, scripts and project settings editable.
+
+## Packs and assets from others
+
+The vault can hold material we didn’t make. Store a pack when our work builds on it or when it could be hard to get again. Otherwise a link in the card of the item that mentions it is enough.
+
+Give each pack its own item and keep the original unchanged in its `source/`. Work on a copy inside the item that uses it. In the pack’s card, record the makers, version, download address, date, checksums and the items that build on it. Add the license, where it’s stated, and what it says about commercial use, credit, changes and redistribution. Settle those terms before building on the pack.
+
+Git ignores the vault, so storing a pack doesn’t publish it. To release something made from a pack, use the manual process in [Sharing and verification](#sharing-and-verification) and name the pack and its terms in the notice.
+
+## One base body for many characters
+
+`library/characters/base-body/` holds our own human body. Characters made from it share one mesh layout: the same points in the same order, with the same faces and UVs. Clothing, rigs, poses and textures can then move between characters with some fitting, instead of being made again.
+
+- **Make a character** by moving the points of a copy, never by adding, removing or reordering them. If a likeness was sculpted separately, lay the base body’s mesh onto the sculpt and bake the fine detail into maps.
+- **Keep what’s worn separate.** Hair, clothing and accessories are their own objects, fitted to the body underneath, so they can come off and be reused.
+- **Record the version.** The base body’s card says which version is current and whether its layout is locked. Each character’s card says which version it uses. Changing a locked layout makes a new version, and existing characters stay on theirs until someone moves them over and checks the result.
+
+Creatures, very stylized figures and crowds with tight budgets can have a base of their own.
 
 ## Masters, exports and game copies
 
