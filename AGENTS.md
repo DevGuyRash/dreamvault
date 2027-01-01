@@ -6,6 +6,10 @@ For reusable assets, follow [Masters, exports and game copies](README.md#masters
 
 Sorting is local. Keep holding, the vault and their backups out of Git staging and cleanup. Publish only the specific material intended for public distribution. When using an item, read its card and check the intended use against the recorded rights and references.
 
+Before making or dressing a human character, read the card of `library/characters/base-body` and follow [One base body for many characters](README.md#one-base-body-for-many-characters). Keep its points, faces and UVs as they are in every character made from it. If a character needs a different layout, say why and ask before departing from it.
+
+For material made by others, follow [Packs and assets from others](README.md#packs-and-assets-from-others). Leave the stored original unchanged. When you build on a pack, add your item to the pack’s card and the pack to yours.
+
 ## Organizing holding
 
 When asked to sort, organize the entire requested drop down to its individual files. Inspect nested directories, including hidden entries, and search existing cards with `python3 vault.py find`. Use the user's description and the contents to place each item in the [vault layout](README.md#where-things-go). Reuse existing items and split mixed folders by subject, project and role. Leave uncertain entries in holding, explain what would resolve them and finish the clear part.
